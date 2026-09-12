@@ -186,7 +186,7 @@
   .toolbar input[type="text"]:focus, .toolbar select:focus{
     outline:2px solid var(--teal); outline-offset:1px;
   }
-  #search{min-width:220px; flex:1;}
+  #filterAno{min-width:90px;}
   .toolbar .divider{width:1px; height:26px; background:var(--line); margin:0 2px;}
   .toolbar-right{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap;}
   .btn.light{background:var(--paper); color:var(--ink); border:1px solid var(--line);}
@@ -565,7 +565,7 @@
   </div>
 
   <div class="toolbar">
-    <input type="text" id="search" placeholder="Buscar por nome ou grupo…">
+    <select id="filterAno"></select>
     <select id="filterGrupo"><option value="">Todos os grupos</option></select>
     <select id="filterPublicador"><option value="">Todos os publicadores</option></select>
     <select id="filterTipo">
@@ -744,6 +744,43 @@
     return m;
   }
 
+  const LEGACY_DATA_YEAR = "2026"; // ano a que pertenciam as marcações antes de existir o controle por ano
+  function currentYearKey(){ return String(new Date().getFullYear()); }
+  let selectedYear = currentYearKey();
+
+  function migratePublicadorAnos(p){
+    if(!p.mesesPorAno){
+      p.mesesPorAno = p.meses ? { [LEGACY_DATA_YEAR]: p.meses } : {};
+    }
+    if(!p.mesesMensalPorAno){
+      p.mesesMensalPorAno = p.mesesMensal ? { [LEGACY_DATA_YEAR]: p.mesesMensal } : {};
+    }
+    delete p.meses;
+    delete p.mesesMensal;
+    return p;
+  }
+
+  function getMesesFor(p, year){
+    if(!p.mesesPorAno) p.mesesPorAno = {};
+    if(!p.mesesPorAno[year]) p.mesesPorAno[year] = emptyMeses();
+    return p.mesesPorAno[year];
+  }
+
+  function getMesesMensalFor(p, year){
+    if(!p.mesesMensalPorAno) p.mesesMensalPorAno = {};
+    if(!p.mesesMensalPorAno[year]) p.mesesMensalPorAno[year] = emptyMesesMensal();
+    return p.mesesMensalPorAno[year];
+  }
+
+  function allYearsInData(){
+    const years = new Set([currentYearKey()]);
+    data.forEach(p=>{
+      Object.keys(p.mesesPorAno||{}).forEach(y=>years.add(y));
+      Object.keys(p.mesesMensalPorAno||{}).forEach(y=>years.add(y));
+    });
+    return Array.from(years).sort();
+  }
+
   function defaultData(){
     const rows = [
       ["Antioquia","Maria Cleide", false,true,true],
@@ -772,8 +809,8 @@
       sentinela: r[3],
       apostila: r[4],
       cancelado: false,
-      meses: emptyMeses(),
-      mesesMensal: emptyMesesMensal()
+      mesesPorAno: { [currentYearKey()]: emptyMeses() },
+      mesesMensalPorAno: { [currentYearKey()]: emptyMesesMensal() }
     }));
   }
 
@@ -802,7 +839,7 @@
       if(raw){
         const parsed = JSON.parse(raw);
         if(Array.isArray(parsed) && parsed.length){
-          data = parsed.map(p => ({...p, meses: {...emptyMeses(), ...(p.meses||{})}, mesesMensal: {...emptyMesesMensal(), ...(p.mesesMensal||{})}}));
+          data = parsed.map(p => migratePublicadorAnos({...p}));
         }
       }
     }catch(e){ console.warn("Falha ao ler dados salvos, usando padrão.", e); }
@@ -867,7 +904,7 @@
       if(suppressNextWrite){ suppressNextWrite = false; setSyncStatus('ok'); if(!receivedFirst){ receivedFirst = true; onFirstData(); } return; }
       if(snap.exists){
         const remote = snap.data().publicadores || [];
-        data = remote.map(p => ({...p, meses: {...emptyMeses(), ...(p.meses||{})}, mesesMensal: {...emptyMesesMensal(), ...(p.mesesMensal||{})}}));
+        data = remote.map(p => migratePublicadorAnos({...p}));
         try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
         const remoteP = snap.data().pedidosEspeciais || [];
         pedidosData = remoteP;
@@ -887,6 +924,7 @@
   }
 
   function groupOrderIndex(g){
+    if(g === 'Cancelados') return 9999;
     const i = GROUP_ORDER.indexOf(g);
     return i === -1 ? GROUP_ORDER.length + 1 : i;
   }
@@ -931,6 +969,12 @@
   }
 
   function renderFilters(){
+    const selAno = document.getElementById("filterAno");
+    const anos = allYearsInData();
+    selAno.innerHTML = anos.map(a=>`<option value="${a}">${a}</option>`).join('');
+    if(!anos.includes(selectedYear)) selectedYear = currentYearKey();
+    selAno.value = selectedYear;
+
     const sel = document.getElementById("filterGrupo");
     const currentVal = sel.value;
     const groups = Array.from(new Set(data.map(p=>p.grupo))).sort((a,b)=>groupOrderIndex(a)-groupOrderIndex(b));
@@ -952,7 +996,7 @@
     const total = base.length || 1;
     const el = document.getElementById("bimesterProgress");
     el.innerHTML = BIMESTERS.map(b=>{
-      const count = base.filter(p=>p.meses[b.key]).length;
+      const count = base.filter(p=>getMesesFor(p, selectedYear)[b.key]).length;
       const pct = Math.round((count/total)*100);
       return `<div class="bim-item">
         <div class="bim-label">${b.label}</div>
@@ -967,7 +1011,7 @@
     const total = base.length || 1;
     const el = document.getElementById("monthlyProgress");
     el.innerHTML = MESES.map(m=>{
-      const count = base.filter(p=>p.mesesMensal[m.key]).length;
+      const count = base.filter(p=>getMesesMensalFor(p, selectedYear)[m.key]).length;
       const pct = Math.round((count/total)*100);
       return `<div class="bim-item">
         <div class="bim-label">${m.label}</div>
@@ -983,7 +1027,6 @@
 
   function currentFilters(){
     return {
-      q: document.getElementById("search").value.trim().toLowerCase(),
       grupo: document.getElementById("filterGrupo").value,
       publicador: document.getElementById("filterPublicador").value,
       tipo: document.getElementById("filterTipo").value
@@ -997,10 +1040,6 @@
       if(f.tipo === 'cancelado' && !p.cancelado) return false;
       if(['sentinelaG','sentinela','apostila'].includes(f.tipo) && !p[f.tipo]) return false;
     }
-    if(f.q){
-      const hay = (p.nome + ' ' + p.grupo).toLowerCase();
-      if(!hay.includes(f.q)) return false;
-    }
     return true;
   }
 
@@ -1010,7 +1049,8 @@
 
     const groups = {};
     filtered.forEach(p=>{
-      (groups[p.grupo] = groups[p.grupo] || []).push(p);
+      const key = p.cancelado ? 'Cancelados' : p.grupo;
+      (groups[key] = groups[key] || []).push(p);
     });
     const groupNames = Object.keys(groups).sort((a,b)=>groupOrderIndex(a)-groupOrderIndex(b));
 
@@ -1071,8 +1111,8 @@
         <td class="col-divider">${stamp('sentinelaG', p.sentinelaG, 'tipo', 'Recebe Sentinela (letra G.)')}</td>
         <td>${stamp('sentinela', p.sentinela, 'tipo', 'Recebe Sentinela')}</td>
         <td>${stamp('apostila', p.apostila, 'tipo', 'Recebe Apostila')}</td>
-        ${MESES.map((m,i) => `<td${i===0?' class="col-divider"':''}>${stamp('mesmensal:'+m.key, p.mesesMensal[m.key], '', 'Sentinela entregue em '+m.label)}</td>`).join('')}
-        ${BIMESTERS.map((b,i) => `<td${i===0?' class="col-divider"':''}>${stamp('mes:'+b.key, p.meses[b.key], '', 'Apostila entregue em '+b.label)}</td>`).join('')}
+        ${MESES.map((m,i) => `<td${i===0?' class="col-divider"':''}>${stamp('mesmensal:'+m.key, getMesesMensalFor(p, selectedYear)[m.key], '', 'Sentinela entregue em '+m.label+'/'+selectedYear)}</td>`).join('')}
+        ${BIMESTERS.map((b,i) => `<td${i===0?' class="col-divider"':''}>${stamp('mes:'+b.key, getMesesFor(p, selectedYear)[b.key], '', 'Apostila entregue em '+b.label+'/'+selectedYear)}</td>`).join('')}
         <td>${stamp('cancelado', p.cancelado, 'cancel', 'Marcar como cancelado')}</td>
         <td class="actions-cell"><button class="del-btn" data-del="${p.id}" title="Remover publicador">✕</button></td>
       </tr>`;
@@ -1090,10 +1130,12 @@
         const kind = el.getAttribute('data-kind');
         if(kind.startsWith('mesmensal:')){
           const mkey = kind.split(':')[1];
-          rec.mesesMensal[mkey] = !rec.mesesMensal[mkey];
+          const bucket = getMesesMensalFor(rec, selectedYear);
+          bucket[mkey] = !bucket[mkey];
         } else if(kind.startsWith('mes:')){
           const mkey = kind.split(':')[1];
-          rec.meses[mkey] = !rec.meses[mkey];
+          const bucket = getMesesFor(rec, selectedYear);
+          bucket[mkey] = !bucket[mkey];
         } else {
           rec[kind] = !rec[kind];
         }
@@ -1271,7 +1313,10 @@
   });
 
   // ---------- Toolbar / form wiring ----------
-  document.getElementById("search").addEventListener('input', renderGroups);
+  document.getElementById("filterAno").addEventListener('change', (e)=>{
+    selectedYear = e.target.value;
+    render();
+  });
   document.getElementById("filterGrupo").addEventListener('change', renderGroups);
   document.getElementById("filterPublicador").addEventListener('change', renderGroups);
   document.getElementById("filterTipo").addEventListener('change', renderGroups);
@@ -1330,8 +1375,8 @@
       sentinela: document.getElementById("inSentinela").checked,
       apostila: document.getElementById("inApostila").checked,
       cancelado: false,
-      meses: emptyMeses(),
-      mesesMensal: emptyMesesMensal()
+      mesesPorAno: { [selectedYear]: emptyMeses() },
+      mesesMensalPorAno: { [selectedYear]: emptyMesesMensal() }
     };
     data.push(rec);
     save();
@@ -1376,7 +1421,7 @@
       try{
         const parsed = JSON.parse(ev.target.result);
         if(!Array.isArray(parsed)) throw new Error("Formato inválido");
-        data = parsed.map(p => ({...p, id: p.id || cryptoId(), meses: {...emptyMeses(), ...(p.meses||{})}, mesesMensal: {...emptyMesesMensal(), ...(p.mesesMensal||{})}}));
+        data = parsed.map(p => migratePublicadorAnos({...p, id: p.id || cryptoId()}));
         collapsedGroups.clear();
         save();
         render();

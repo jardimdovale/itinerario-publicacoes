@@ -6,6 +6,15 @@ Ao abrir um PR, inclua no título ou na descrição a referência da entrada cor
 
 ---
 
+## [Não versionado] — 2026-09-12
+### Adicionado
+- **Controle por ano** nas entregas de Sentinela (mensal) e Apostila (bimestral): novo filtro "Ano" na barra de Publicações. Ao virar o ano civil, o site passa a mostrar automaticamente o ano novo com tudo zerado, sem apagar o histórico dos anos anteriores (dá pra voltar e conferir anos passados pelo próprio filtro).
+- Seção **"Cancelados"** própria, sempre ao final da página: assim que o carimbo "Cancelado" de um publicador é marcado, ele sai do card do grupo original e passa a aparecer nessa seção separada. Se desmarcar, volta automaticamente para o grupo de origem.
+### Removido
+- Campo de busca por texto ("Buscar por nome ou grupo…") na aba Publicações — os filtros de Grupo e Publicador já cobrem essa necessidade.
+### Observação técnica
+- Dados existentes (formato antigo `meses`/`mesesMensal`, sem ano) são migrados automaticamente para o novo formato por ano (`mesesPorAno`/`mesesMensalPorAno`) na primeira leitura, atribuídos ao ano de 2026 — nada se perde.
+
 ## [Não versionado] — 2026-08-13 (tarde)
 ### Alterado
 - Barras de progresso (Sentinela — entrega mensal / Apostila — entrega bimestral) trocadas de lista empilhada (uma barra por linha) para **grid compacto** de blocos lado a lado — reduz de ~18 linhas para 2–3 linhas de altura, mantendo a mesma informação.
