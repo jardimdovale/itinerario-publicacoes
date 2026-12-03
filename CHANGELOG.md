@@ -6,6 +6,22 @@ Ao abrir um PR, inclua no título ou na descrição a referência da entrada cor
 
 ---
 
+## [Não versionado] — 2026-12-03
+### Adicionado
+- **Ano 2027** no filtro "Ano", com a mesma lista de publicadores de 2026 (grupos e tipos de publicação), **exceto os Cancelados**. As marcações de entrega de 2027 começam zeradas. A partir de agora o próximo ano abre sozinho em dezembro, copiando a lista do ano anterior sem os cancelados.
+- **Remover publicador** no Menu: escolhe o publicador e se a remoção vale **só para o ano selecionado** (os outros anos ficam intactos) ou **para todos os anos** (apaga também o histórico).
+- Opção **"Cancelados"** dentro do filtro "Todos os grupos".
+### Alterado
+- O **✕** no fim da linha agora remove o publicador **apenas do ano selecionado** (antes apagava de todos os anos).
+- "Cancelado" passa a valer **por ano**: cancelar alguém em 2026 não afeta 2027.
+- **Tipo de publicação** (Sentinela, Sentinela Letra G., Apostila) também passa a valer **por ano**: trocar o tipo em 2027 não altera o registro de 2026. Um ano novo começa com os mesmos tipos do ano anterior.
+- Botões **Expandir tudo / Recolher tudo / Restaurar planilha original** movidos para uma faixa própria abaixo dos filtros, com a mesma altura dos filtros.
+- Filtro de um grupo específico (ex.: "Orebe") não mostra mais os cancelados daquele grupo — eles aparecem só em "Cancelados".
+### Corrigido
+- No celular deitado, marcar um mês (ex.: Nov) fazia a tabela voltar para Jan. Agora o carimbo é atualizado no lugar e a rolagem horizontal é mantida.
+### Observação técnica
+- Novos campos por publicador: `anos` (anos em que está na lista), `canceladoPorAno` e `tiposPorAno`. Dados antigos são migrados automaticamente na primeira leitura (`cancelado: true` → cancelado em 2026; tipos atuais copiados para cada ano em que o publicador está).
+
 ## [Não versionado] — 2026-09-12
 ### Adicionado
 - **Controle por ano** nas entregas de Sentinela (mensal) e Apostila (bimestral): novo filtro "Ano" na barra de Publicações. Ao virar o ano civil, o site passa a mostrar automaticamente o ano novo com tudo zerado, sem apagar o histórico dos anos anteriores (dá pra voltar e conferir anos passados pelo próprio filtro).

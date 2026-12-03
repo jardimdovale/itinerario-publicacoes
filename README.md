@@ -71,8 +71,9 @@ Se algum dia quiser desativar, é só deixar `FIREBASE_CONFIG` como estava (com 
 
 - **Adicionar publicador** (+ botão no topo): escolhe o grupo (ou digita um novo), nome, e já marca o tipo de publicação.
 - **Editar o nome**: clique no nome do publicador na lista e digite; ele salva ao sair do campo.
-- **Remover** um publicador: ✕ no fim da linha.
-- **Buscar/filtrar**: por nome, por grupo, ou por tipo de publicação/cancelados.
+- **Remover publicador** (Menu): escolhe o publicador e se remove só do ano selecionado ou de todos os anos. O ✕ no fim da linha remove apenas do ano selecionado.
+- **Anos**: cada ano tem seu próprio registro — lista de publicadores, tipo de publicação, entregas e cancelados. Mudar algo em um ano não altera os outros. O próximo ano abre sozinho em dezembro, com os mesmos publicadores e tipos do ano anterior, exceto os cancelados.
+- **Filtrar**: por ano, por grupo (inclui "Cancelados"), por publicador ou por tipo de publicação.
 - **Expandir/recolher** grupos, um por um ou todos de uma vez.
 - **Imprimir** (ou salvar como PDF) usando o botão Imprimir.
 
