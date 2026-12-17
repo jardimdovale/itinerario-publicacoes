@@ -55,7 +55,45 @@ O `index.html` já vem preparado para isso; falta só criar um banco gratuito e 
 6. Abra o `index.html` num editor de texto, procure por `FIREBASE_CONFIG` (perto do topo do `<script>`) e cole os valores no lugar de cada `"COLE_AQUI"`.
 7. Suba o arquivo atualizado no GitHub (substituindo o antigo). Espere ~1 minuto e pronto: o site vai pedir **e-mail e senha** antes de mostrar qualquer coisa (use o que você cadastrou no passo 3.5), e o rodapé vai mostrar **"● Sincronizado"** depois de logar. Qualquer marcação passa a aparecer para todo mundo que estiver logado, na hora.
 
-**Para dar acesso a mais pessoas:** repita o passo 3.5 (Authentication → Users → Adicionar usuário) para cada pessoa. Para tirar o acesso de alguém, exclua o usuário dela ali mesmo — não precisa mexer no site.
+**Para dar acesso a mais pessoas:** use **Menu → Gerenciar acesso** (só o administrador vê essa opção). Ali dá para criar o login, liberar quem está "Aguardando liberação", escolher o que cada pessoa pode fazer, bloquear ou remover. O administrador é definido em `ADMIN_EMAILS`, no `index.html`.
+
+### Regras de segurança recomendadas (Firestore → Regras)
+
+Com estas regras, a proteção das permissões também vale no servidor, e não só na tela:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function chave() { return email().replace('[.]', ','); }
+    function isAdmin() { return request.auth != null && email() == 'erico.guedes86@gmail.com'; }
+    function acesso() {
+      return get(/databases/$(database)/documents/itinerario/acessos).data
+             .get('usuarios', {}).get(chave(), {});
+    }
+    function liberado() { return request.auth != null && acesso().get('ativo', false) == true; }
+    function pode(p) { return acesso().get('perms', {}).get(p, false) == true; }
+    function podeEditar() {
+      return liberado() && (pode('marcar') || pode('adicionar') || pode('remover')
+             || pode('pedidos') || pode('importar') || pode('restaurar'));
+    }
+
+    match /itinerario/estado {
+      allow read:  if isAdmin() || liberado();
+      allow write: if isAdmin() || podeEditar();
+    }
+    match /itinerario/acessos {
+      allow read:  if request.auth != null;
+      allow write: if isAdmin();
+    }
+    match /itinerario/logins {
+      allow read:  if isAdmin();
+      allow write: if request.auth != null;
+    }
+  }
+}
+```
 
 **Se esquecer a senha:** em Authentication → Users, clique nos três pontinhos ao lado do usuário → "Redefinir senha" (ou apague e recrie o usuário).
 
@@ -69,6 +107,7 @@ Se algum dia quiser desativar, é só deixar `FIREBASE_CONFIG` como estava (com 
 
 ## O que dá para fazer na página
 
+- **Gerenciar acesso** (Menu, só administrador): lista quem tem acesso, quem está aguardando liberação e o último acesso; permite liberar, bloquear, remover e escolher o que cada pessoa pode fazer.
 - **Adicionar publicador** (+ botão no topo): escolhe o grupo (ou digita um novo), nome, e já marca o tipo de publicação.
 - **Editar o nome**: clique no nome do publicador na lista e digite; ele salva ao sair do campo.
 - **Remover publicador** (Menu): escolhe o publicador e se remove só do ano selecionado ou de todos os anos. O ✕ no fim da linha remove apenas do ano selecionado.

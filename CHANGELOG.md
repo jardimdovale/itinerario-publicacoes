@@ -6,6 +6,20 @@ Ao abrir um PR, inclua no título ou na descrição a referência da entrada cor
 
 ---
 
+## [Não versionado] — 2026-12-17
+### Adicionado
+- **Gerenciar acesso** virou um painel do administrador (Erico): mostra **todas as pessoas com acesso**, quem está **aguardando liberação** (já tem login e tentou entrar) e o **último acesso** de cada uma.
+- **Permissões por pessoa**, seguindo as opções do Menu: Marcar entregas e editar, Adicionar publicador, Remover publicador, Editar Pedidos Especiais, Imprimir, Exportar dados, Importar dados e Restaurar planilha original. Sem nenhuma marcada, a pessoa só **visualiza**. As mudanças valem na hora, sem a pessoa precisar sair e entrar.
+- Botões **Liberar / Bloquear / Remover** para cada pessoa, e permissões já escolhidas ao **criar um novo acesso**.
+- Tela **"Aguardando liberação"** / **"Acesso bloqueado"** para quem tem login mas não foi liberado.
+### Alterado
+- Quem não tem permissão para uma ação não vê a opção no Menu (e o site também bloqueia a ação se ela for tentada).
+- **Virada de ano**: o filtro "Ano" abre sempre no ano atual (a partir de 01/01/2027, abre em 2027). Se o site estiver aberto na virada, ele passa sozinho para o ano novo.
+### Atenção
+- Depois desta atualização, **cada pessoa (exceto o administrador) precisa ser liberada uma vez** em Gerenciar acesso → "Aguardando liberação".
+### Observação técnica
+- Novos documentos no Firestore: `itinerario/acessos` (permissões) e `itinerario/logins` (último login). Regras de segurança recomendadas no `README.md`.
+
 ## [Não versionado] — 2026-12-03
 ### Adicionado
 - **Ano 2027** no filtro "Ano", com a mesma lista de publicadores de 2026 (grupos e tipos de publicação), **exceto os Cancelados**. As marcações de entrega de 2027 começam zeradas. A partir de agora o próximo ano abre sozinho em dezembro, copiando a lista do ano anterior sem os cancelados.
