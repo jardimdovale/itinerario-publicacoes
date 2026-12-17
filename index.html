@@ -441,6 +441,47 @@
   .muc-info{ color:var(--teal-dark); font-size:13px; margin:-4px 0 14px; min-height:1em; }
   .muc-note{ margin:16px 0 0; font-size:12px; color:var(--ink-soft); line-height:1.5; }
   .muc-note a{ color:var(--teal-dark); }
+  /* ---------- Gerenciar acesso (administrador) ---------- */
+  .manage-users-overlay{ align-items:flex-start; overflow-y:auto; }
+  .manage-users-card.access-card{ max-width:980px; margin:20px auto; }
+  .acc-section{ border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }
+  .acc-section h4{ font-family:'Fraunces', serif; font-weight:600; font-size:16px; margin:0 0 4px; display:flex; align-items:center; gap:8px; }
+  .acc-hint{ margin:0 0 12px; color:var(--ink-soft); font-size:12.5px; }
+  .acc-badge{ font-family:'IBM Plex Mono', monospace; font-size:11px; background:var(--brass); color:#20180a; padding:2px 8px; border-radius:100px; }
+  .acc-table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:8px; }
+  .acc-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  .acc-table th{ font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); font-weight:600; padding:8px 6px; background:#fafaf7; border-bottom:1px solid var(--line); text-align:center; line-height:1.25; }
+  .acc-table th:first-child, .acc-table td:first-child{ text-align:left; padding-left:12px; position:sticky; left:0; background:#fff; z-index:1; min-width:170px; }
+  .acc-table th:first-child{ background:#fafaf7; }
+  .acc-table td{ padding:9px 6px; border-bottom:1px solid #eceee8; text-align:center; vertical-align:middle; }
+  .acc-table tr:last-child td{ border-bottom:none; }
+  .acc-table tr.blocked td{ background:#fbf3f2; }
+  .acc-table tr.blocked td:first-child{ background:#fbf3f2; }
+  .acc-who .acc-nome{ font-weight:600; color:var(--ink); display:block; }
+  .acc-who .acc-email{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft); word-break:break-all; }
+  .acc-who .acc-last{ font-size:11px; color:var(--ink-soft); display:block; margin-top:2px; }
+  .acc-table input[type=checkbox]{ width:18px; height:18px; accent-color:var(--teal); cursor:pointer; }
+  .acc-status{ display:inline-block; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:100px; white-space:nowrap; }
+  .acc-status.on{ background:#e5f2ef; color:var(--teal-dark); }
+  .acc-status.off{ background:#fbeceb; color:var(--rust); }
+  .acc-status.admin{ background:#faf3e3; color:var(--brass-dark); }
+  .acc-actions{ display:flex; flex-direction:column; gap:5px; align-items:stretch; padding-right:6px; }
+  .acc-actions .btn{ justify-content:center; text-align:center; }
+  .acc-pending-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 12px; border:1px solid #ecd9a8; background:#fdf8ec; border-radius:8px; margin-bottom:8px; }
+  .acc-pending-row .acc-who{ flex:1; min-width:180px; }
+  .acc-new-grid{ display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:12px; }
+  .acc-new-grid .field, .acc-section form .field{ margin-bottom:12px; }
+  @media (max-width: 700px){ .acc-new-grid{ grid-template-columns:1fr; } }
+  .acc-perm-checks{ display:flex; flex-wrap:wrap; gap:8px 16px; }
+  .field .acc-perm-checks label{ display:flex; align-items:center; gap:6px; font-size:13px; font-weight:400; color:var(--ink); margin:0; white-space:nowrap; }
+  .field .acc-perm-checks input{ width:18px; height:18px; padding:0; margin:0; accent-color:var(--teal); flex:0 0 auto; }
+  .btn.small.light, .btn.small.danger-outline{ padding:5px 9px; font-size:12px; }
+  /* Permissões: o que a pessoa não pode fazer fica só para ver */
+  body.no-marcar .stamp{ pointer-events:none; cursor:default; }
+  body.no-marcar .stamp:not(.on){ opacity:.55; }
+  body.no-remover .del-btn[data-del]{ display:none; }
+  body.no-pedidos #tabPedidosPanel select, body.no-pedidos #tabPedidosPanel input[type=date]{ pointer-events:none; opacity:.75; }
+  body.no-pedidos [data-del-pedido]{ display:none; }
   .login-error{
     color:var(--rust); font-size:13px; margin:-4px 0 14px; min-height:1em;
   }
@@ -527,26 +568,70 @@
 </header>
 
 <div id="manageUsersOverlay" class="manage-users-overlay" style="display:none;">
-  <div class="manage-users-card">
+  <div class="manage-users-card access-card">
     <div class="muc-head">
       <h3>Gerenciar acesso</h3>
       <button class="muc-close" id="btnCloseManageUsers" aria-label="Fechar">✕</button>
     </div>
-    <p class="muc-sub">Crie um login (e-mail e senha) para outra pessoa acessar este site. Isso não afeta o seu próprio acesso.</p>
-    <form id="createUserForm">
-      <div class="field">
-        <label for="newUserEmail">E-mail da pessoa</label>
-        <input type="email" id="newUserEmail" required>
+    <p class="muc-sub">Veja quem tem acesso, libere novas pessoas e escolha o que cada uma pode fazer. As mudanças valem na hora.</p>
+
+    <div id="pendingSection" class="acc-section" style="display:none;">
+      <h4>Aguardando liberação <span class="acc-badge" id="pendingCount">0</span></h4>
+      <p class="acc-hint">Pessoas que já têm login e tentaram entrar, mas ainda não foram liberadas.</p>
+      <div id="pendingList"></div>
+    </div>
+
+    <div class="acc-section">
+      <h4>Pessoas com acesso</h4>
+      <p class="acc-hint">Marque o que cada pessoa pode fazer. Sem nenhuma marcação, a pessoa só consegue <strong>visualizar</strong>.</p>
+      <div class="acc-table-wrap">
+        <table class="acc-table">
+          <thead><tr id="accHeadRow"></tr></thead>
+          <tbody id="accBody"></tbody>
+        </table>
       </div>
-      <div class="field">
-        <label for="newUserSenha">Senha inicial</label>
-        <input type="text" id="newUserSenha" minlength="6" required placeholder="Mínimo 6 caracteres">
-      </div>
-      <p class="muc-error" id="createUserError"></p>
-      <p class="muc-info" id="createUserInfo"></p>
-      <button type="submit" class="btn teal" id="btnCreateUser" style="width:100%;">Criar acesso</button>
-    </form>
-    <p class="muc-note">A pessoa pode trocar essa senha depois pelo link "Esqueci minha senha" na tela de login. Para remover o acesso de alguém, ainda é preciso ir no <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console do Firebase</a> → Authentication → Users.</p>
+      <p class="muc-info" id="accSaved"></p>
+    </div>
+
+    <div class="acc-section">
+      <h4>Criar novo acesso</h4>
+      <form id="createUserForm">
+        <div class="acc-new-grid">
+          <div class="field">
+            <label for="newUserNome">Nome</label>
+            <input type="text" id="newUserNome" placeholder="Ex.: Maria">
+          </div>
+          <div class="field">
+            <label for="newUserEmail">E-mail da pessoa</label>
+            <input type="email" id="newUserEmail" required>
+          </div>
+          <div class="field">
+            <label for="newUserSenha">Senha inicial</label>
+            <input type="text" id="newUserSenha" minlength="6" required placeholder="Mínimo 6 caracteres">
+          </div>
+        </div>
+        <div class="field">
+          <label>Pode fazer</label>
+          <div class="acc-perm-checks" id="newUserPerms"></div>
+        </div>
+        <p class="muc-error" id="createUserError"></p>
+        <p class="muc-info" id="createUserInfo"></p>
+        <button type="submit" class="btn teal" id="btnCreateUser">Criar acesso</button>
+      </form>
+    </div>
+
+    <p class="muc-note">"Remover" tira a pessoa do site na hora. O login dela continua existindo no Firebase; para apagá-lo de vez, use o <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console do Firebase</a> → Authentication → Users.</p>
+  </div>
+</div>
+
+<div id="pendingOverlay" class="login-overlay" style="display:none;">
+  <div class="login-card">
+    <p class="eyebrow">Congregação · Jardim do Vale</p>
+    <h2 id="pendingTitle">Aguardando liberação</h2>
+    <p class="login-sub" id="pendingMsg">Seu login foi reconhecido, mas o administrador ainda precisa liberar o seu acesso. Avise o responsável e tente de novo depois.</p>
+    <p class="login-sub" id="pendingEmail" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;"></p>
+    <button type="button" class="btn teal" id="btnPendingRetry" style="width:100%;margin-bottom:8px;">Tentar de novo</button>
+    <button type="button" class="btn ghost-dark" id="btnPendingLogout" style="width:100%;">Sair</button>
   </div>
 </div>
 
@@ -1248,7 +1333,7 @@
   function rowHtml(p){
     return `
       <tr data-id="${p.id}">
-        <td class="name-cell"><span class="nm" contenteditable="true" data-field="nome">${escapeHtml(p.nome)}</span></td>
+        <td class="name-cell"><span class="nm" contenteditable="${can('marcar') ? 'true' : 'false'}" data-field="nome">${escapeHtml(p.nome)}</span></td>
         <td class="col-divider">${stamp('sentinelaG', tipo(p,'sentinelaG'), 'tipo', 'Recebe Sentinela (letra G.) em '+selectedYear)}</td>
         <td>${stamp('sentinela', tipo(p,'sentinela'), 'tipo', 'Recebe Sentinela em '+selectedYear)}</td>
         <td>${stamp('apostila', tipo(p,'apostila'), 'tipo', 'Recebe Apostila em '+selectedYear)}</td>
@@ -1281,6 +1366,7 @@
   function attachRowEvents(){
     document.querySelectorAll('.stamp').forEach(el=>{
       const toggle = ()=>{
+        if(!can('marcar')) return;
         const tr = el.closest('tr');
         const id = tr.getAttribute('data-id');
         const rec = findRecord(id);
@@ -1320,6 +1406,7 @@
 
     document.querySelectorAll('.del-btn').forEach(btn=>{
       btn.addEventListener('click', ()=>{
+        if(!can('remover')) return semPermissao();
         const id = btn.getAttribute('data-del');
         const rec = findRecord(id);
         if(!rec) return;
@@ -1370,7 +1457,7 @@
       : '<span class="status-badge status-pending">🟡 Pendente</span>';
     return `
       <tr data-id="${p.id}">
-        <td class="name-cell"><span class="nm" contenteditable="true" data-field="nome">${escapeHtml(p.nome)}</span></td>
+        <td class="name-cell"><span class="nm" contenteditable="${can('pedidos') ? 'true' : 'false'}" data-field="nome">${escapeHtml(p.nome)}</span></td>
         <td class="col-divider"><select class="pedido-select" data-field="tipo">${options}</select></td>
         <td class="col-divider"><input type="date" class="pedido-date" data-field="dataSolicitacao" value="${p.dataSolicitacao||''}"></td>
         <td><input type="date" class="pedido-date" data-field="dataEntrega" value="${p.dataEntrega||''}"></td>
@@ -1415,6 +1502,7 @@
 
     container.querySelectorAll('.pedido-select, .pedido-date').forEach(el=>{
       el.addEventListener('change', ()=>{
+        if(!can('pedidos')){ renderPedidosView(); return semPermissao(); }
         const tr = el.closest('tr');
         const id = tr.getAttribute('data-id');
         const rec = findPedido(id);
@@ -1443,6 +1531,7 @@
 
     container.querySelectorAll('[data-del-pedido]').forEach(btn=>{
       btn.addEventListener('click', ()=>{
+        if(!can('pedidos')) return semPermissao();
         const id = btn.getAttribute('data-del-pedido');
         const rec = findPedido(id);
         if(!rec) return;
@@ -1458,6 +1547,7 @@
   const btnAddPedido = document.getElementById('btnAddPedido');
   if(btnAddPedido){
     btnAddPedido.addEventListener('click', ()=>{
+      if(!can('pedidos')) return semPermissao();
       pedidosData.push({ id: cryptoId(), nome: 'Novo publicador', tipo: '', dataSolicitacao: '', dataEntrega: '' });
       save();
       renderPedidosView();
@@ -1481,10 +1571,25 @@
   });
 
   // ---------- Toolbar / form wiring ----------
+  let anoEscolhidoManualmente = false;
+  let anoDaAbertura = currentYearKey();
   document.getElementById("filterAno").addEventListener('change', (e)=>{
     selectedYear = e.target.value;
+    anoEscolhidoManualmente = true;
     render();
   });
+  // Virada de ano com o site aberto: ao voltar para a aba, passa para o ano novo
+  function checarViradaDeAno(){
+    const agora = currentYearKey();
+    if(agora === anoDaAbertura || !appStarted) return;
+    anoDaAbertura = agora;
+    ensureYears();
+    if(!anoEscolhidoManualmente || selectedYear < agora){ selectedYear = agora; anoEscolhidoManualmente = false; }
+    render();
+  }
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checarViradaDeAno(); });
+  window.addEventListener('focus', checarViradaDeAno);
+  setInterval(checarViradaDeAno, 60 * 1000);
   document.getElementById("filterGrupo").addEventListener('change', renderGroups);
   document.getElementById("filterPublicador").addEventListener('change', renderGroups);
   document.getElementById("filterTipo").addEventListener('change', renderGroups);
@@ -1539,6 +1644,7 @@
   });
 
   document.getElementById("btnRemoveConfirm").addEventListener('click', ()=>{
+    if(!can('remover')) return semPermissao();
     const id = document.getElementById("rmPublicador").value;
     const rec = findRecord(id);
     if(!rec){ alert("Selecione o publicador que deseja remover."); return; }
@@ -1552,6 +1658,7 @@
   });
 
   document.getElementById("btnSave").addEventListener('click', ()=>{
+    if(!can('adicionar')) return semPermissao();
     const grupo = document.getElementById("inGrupo").value.trim() || "Sem grupo";
     const nome = document.getElementById("inNome").value.trim();
     if(!nome){ alert("Informe o nome do publicador."); return; }
@@ -1580,6 +1687,7 @@
   });
 
   document.getElementById("btnReset").addEventListener('click', ()=>{
+    if(!can('restaurar')) return semPermissao();
     if(confirm("Isso substitui os dados atuais pela lista original da planilha. Deseja continuar?")){
       data = defaultData(allYearsInData());
       collapsedGroups.clear();
@@ -1588,9 +1696,10 @@
     }
   });
 
-  document.getElementById("btnPrint").addEventListener('click', ()=> window.print());
+  document.getElementById("btnPrint").addEventListener('click', ()=>{ if(!can('imprimir')) return semPermissao(); window.print(); });
 
   document.getElementById("btnExport").addEventListener('click', ()=>{
+    if(!can('exportar')) return semPermissao();
     const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1601,6 +1710,7 @@
   });
 
   document.getElementById("btnImport").addEventListener('click', ()=>{
+    if(!can('importar')) return semPermissao();
     document.getElementById("fileImport").click();
   });
   document.getElementById("fileImport").addEventListener('change', (e)=>{
@@ -1608,6 +1718,7 @@
     if(!file) return;
     const reader = new FileReader();
     reader.onload = (ev)=>{
+      if(!can('importar')) return semPermissao();
       try{
         const parsed = JSON.parse(ev.target.result);
         if(!Array.isArray(parsed)) throw new Error("Formato inválido");
@@ -1644,32 +1755,224 @@
   const btnTogglePw = document.getElementById('btnTogglePw');
   const linkForgotPw = document.getElementById('linkForgotPw');
 
-  // Abrir/fechar o modal de gerenciar acesso
+  // ======================================================================
+  // CONTROLE DE ACESSO
+  // - O administrador (ADMIN_EMAILS) vê e libera os acessos em "Gerenciar acesso".
+  // - Cada pessoa liberada tem permissões por opção (igual ao Menu).
+  // - Quem tem login mas ainda não foi liberado vê "Aguardando liberação".
+  // Dados no Firestore: itinerario/acessos (quem pode o quê) e
+  // itinerario/logins (último acesso de cada login, para o admin ver pendentes).
+  // ======================================================================
+  const ADMIN_EMAILS = ['erico.guedes86@gmail.com'];
+  const PERMS = [
+    { key:'marcar',    label:'Marcar entregas e editar', short:'Marcar<br>entregas' },
+    { key:'adicionar', label:'Adicionar publicador',     short:'Adicionar<br>publicador' },
+    { key:'remover',   label:'Remover publicador',       short:'Remover<br>publicador' },
+    { key:'pedidos',   label:'Editar Pedidos Especiais', short:'Pedidos<br>Especiais' },
+    { key:'imprimir',  label:'Imprimir',                 short:'Imprimir' },
+    { key:'exportar',  label:'Exportar dados',           short:'Exportar<br>dados' },
+    { key:'importar',  label:'Importar dados',           short:'Importar<br>dados' },
+    { key:'restaurar', label:'Restaurar planilha original', short:'Restaurar<br>planilha' }
+  ];
+  const DEFAULT_PERMS = { marcar:true, imprimir:true, exportar:true };
+
+  const acessosRef = (FIREBASE_ENABLED && db) ? db.collection('itinerario').doc('acessos') : null;
+  const loginsRef  = (FIREBASE_ENABLED && db) ? db.collection('itinerario').doc('logins')  : null;
+  let currentUser = null;
+  let acessos = {};   // chave -> { email, nome, ativo, perms:{}, criadoEm }
+  let logins = {};    // chave -> { email, ultimoLogin }
+  let acessosLoaded = false;
+
+  function emailKey(email){ return String(email||'').trim().toLowerCase().replace(/\./g, ','); }
+  function isAdminEmail(email){ return ADMIN_EMAILS.includes(String(email||'').trim().toLowerCase()); }
+  function isAdmin(){ return !!currentUser && isAdminEmail(currentUser.email); }
+  function myAccess(){ return currentUser ? acessos[emailKey(currentUser.email)] : null; }
+  function hasAccess(){ if(!FIREBASE_ENABLED) return true; if(isAdmin()) return true; const a = myAccess(); return !!(a && a.ativo); }
+  function can(perm){
+    if(!FIREBASE_ENABLED) return true;
+    if(isAdmin()) return true;
+    const a = myAccess();
+    return !!(a && a.ativo && a.perms && a.perms[perm]);
+  }
+  function semPermissao(){ alert('Você não tem permissão para isso. Fale com o administrador.'); }
+
+  // Mostra/esconde as opções conforme as permissões de quem está logado
+  function applyPermsUI(){
+    const show = (id, ok) => { const el = document.getElementById(id); if(el) el.style.display = ok ? '' : 'none'; };
+    show('btnPrint', can('imprimir'));
+    show('btnImport', can('importar'));
+    show('btnExport', can('exportar'));
+    show('btnAddToggle', can('adicionar'));
+    show('btnRemoveToggle', can('remover'));
+    show('btnReset', can('restaurar'));
+    show('btnAddPedido', can('pedidos'));
+    show('btnManageUsers', FIREBASE_ENABLED && isAdmin());
+    if(!can('adicionar')) document.getElementById('addForm').classList.remove('open');
+    if(!can('remover')) document.getElementById('removeForm').classList.remove('open');
+    document.body.classList.toggle('no-marcar', !can('marcar'));
+    document.body.classList.toggle('no-remover', !can('remover'));
+    document.body.classList.toggle('no-pedidos', !can('pedidos'));
+  }
+
+  function fmtData(ts){
+    try{
+      const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
+      if(!d || isNaN(d)) return '';
+      return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    }catch(e){ return ''; }
+  }
+
+  // ---------- Tela do administrador ----------
+  const accSaved = document.getElementById('accSaved');
+  let savedTimer = null;
+  function flashSaved(msg){
+    if(!accSaved) return;
+    accSaved.textContent = msg || 'Salvo.';
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(()=> accSaved.textContent = '', 2500);
+  }
+
+  function saveAcesso(key, data){
+    if(!acessosRef) return Promise.resolve();
+    return acessosRef.set({ usuarios: { [key]: data } }, { merge: true })
+      .then(()=> flashSaved('Salvo — já vale para a pessoa.'))
+      .catch(err=>{ console.warn(err); alert('Não foi possível salvar. Verifique a conexão e tente de novo.'); });
+  }
+  function deleteAcesso(key){
+    if(!acessosRef) return Promise.resolve();
+    return acessosRef.update({ ['usuarios.' + key]: firebase.firestore.FieldValue.delete() })
+      .then(()=> flashSaved('Removido.'))
+      .catch(err=>{ console.warn(err); alert('Não foi possível remover. Tente de novo.'); });
+  }
+
+  function renderAccessPanel(){
+    if(!manageUsersOverlay || manageUsersOverlay.style.display === 'none') return;
+
+    // Cabeçalho da tabela
+    document.getElementById('accHeadRow').innerHTML =
+      '<th>Pessoa</th><th>Situação</th>' + PERMS.map(p=>`<th>${p.short}</th>`).join('') + '<th></th>';
+
+    // Pendentes: fizeram login mas não estão na lista e não são admin
+    const pend = Object.entries(logins)
+      .filter(([k,v]) => !acessos[k] && !isAdminEmail(v.email))
+      .sort((a,b)=> String(a[1].email).localeCompare(String(b[1].email)));
+    document.getElementById('pendingSection').style.display = pend.length ? '' : 'none';
+    document.getElementById('pendingCount').textContent = pend.length;
+    document.getElementById('pendingList').innerHTML = pend.map(([k,v]) => `
+      <div class="acc-pending-row" data-key="${escapeHtml(k)}">
+        <div class="acc-who">
+          <span class="acc-email">${escapeHtml(v.email)}</span>
+          <span class="acc-last">Tentou entrar em ${escapeHtml(fmtData(v.ultimoLogin)) || '—'}</span>
+        </div>
+        <input type="text" class="acc-pend-nome" placeholder="Nome (opcional)" style="font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;max-width:160px;">
+        <button class="btn small teal" data-liberar="${escapeHtml(k)}">Liberar</button>
+      </div>`).join('');
+
+    // Lista de acessos: o administrador primeiro
+    const rows = [];
+    ADMIN_EMAILS.forEach(em=>{
+      const k = emailKey(em);
+      rows.push(`<tr>
+        <td class="acc-who"><span class="acc-nome">${escapeHtml((acessos[k]&&acessos[k].nome) || 'Administrador')}</span><span class="acc-email">${escapeHtml(em)}</span>
+          ${logins[k] ? `<span class="acc-last">Último acesso: ${escapeHtml(fmtData(logins[k].ultimoLogin))}</span>` : ''}</td>
+        <td><span class="acc-status admin">Administrador</span></td>
+        ${PERMS.map(()=>'<td><input type="checkbox" checked disabled title="O administrador pode tudo"></td>').join('')}
+        <td></td></tr>`);
+    });
+    Object.entries(acessos)
+      .filter(([k,v]) => !isAdminEmail(v.email))
+      .sort((a,b)=> String(a[1].nome||a[1].email).localeCompare(String(b[1].nome||b[1].email), 'pt-BR'))
+      .forEach(([k,v])=>{
+        const perms = v.perms || {};
+        rows.push(`<tr class="${v.ativo ? '' : 'blocked'}" data-key="${escapeHtml(k)}">
+          <td class="acc-who">
+            <span class="acc-nome">${escapeHtml(v.nome || '—')}</span>
+            <span class="acc-email">${escapeHtml(v.email)}</span>
+            ${logins[k] ? `<span class="acc-last">Último acesso: ${escapeHtml(fmtData(logins[k].ultimoLogin))}</span>` : '<span class="acc-last">Ainda não entrou</span>'}
+          </td>
+          <td><span class="acc-status ${v.ativo ? 'on' : 'off'}">${v.ativo ? 'Liberado' : 'Bloqueado'}</span></td>
+          ${PERMS.map(p=>`<td><input type="checkbox" data-perm="${p.key}" ${perms[p.key] ? 'checked' : ''} title="${escapeHtml(p.label)}"></td>`).join('')}
+          <td><div class="acc-actions">
+            <button class="btn small light" data-toggle-ativo="${escapeHtml(k)}">${v.ativo ? 'Bloquear' : 'Liberar'}</button>
+            <button class="btn small danger-outline" data-del-acesso="${escapeHtml(k)}">Remover</button>
+          </div></td>
+        </tr>`);
+      });
+    document.getElementById('accBody').innerHTML = rows.join('');
+  }
+
+  function renderNewUserPerms(){
+    const box = document.getElementById('newUserPerms');
+    if(!box) return;
+    box.innerHTML = PERMS.map(p=>`<label><input type="checkbox" value="${p.key}" ${DEFAULT_PERMS[p.key] ? 'checked' : ''}> ${escapeHtml(p.label)}</label>`).join('');
+  }
+
+  // Cliques dentro do painel (liberar, bloquear, remover, marcar permissões)
+  if(manageUsersOverlay){
+    manageUsersOverlay.addEventListener('click', (e)=>{
+      if(e.target === manageUsersOverlay){ manageUsersOverlay.style.display = 'none'; return; }
+      if(!isAdmin()) return;
+      const lib = e.target.closest('[data-liberar]');
+      if(lib){
+        const k = lib.getAttribute('data-liberar');
+        const v = logins[k]; if(!v) return;
+        const nome = (lib.parentElement.querySelector('.acc-pend-nome')||{}).value || '';
+        saveAcesso(k, { email: v.email, nome: nome.trim(), ativo: true, perms: { ...DEFAULT_PERMS }, criadoEm: firebase.firestore.FieldValue.serverTimestamp() });
+        return;
+      }
+      const tg = e.target.closest('[data-toggle-ativo]');
+      if(tg){
+        const k = tg.getAttribute('data-toggle-ativo');
+        const v = acessos[k]; if(!v) return;
+        saveAcesso(k, { ativo: !v.ativo });
+        return;
+      }
+      const del = e.target.closest('[data-del-acesso]');
+      if(del){
+        const k = del.getAttribute('data-del-acesso');
+        const v = acessos[k]; if(!v) return;
+        if(confirm(`Remover o acesso de ${v.nome || v.email}?\n\nA pessoa deixa de ver o site na hora.`)) deleteAcesso(k);
+      }
+    });
+    manageUsersOverlay.addEventListener('change', (e)=>{
+      if(!isAdmin()) return;
+      const cb = e.target.closest('input[data-perm]');
+      if(!cb) return;
+      const k = cb.closest('tr').getAttribute('data-key');
+      if(!k || !acessos[k]) return;
+      saveAcesso(k, { perms: { [cb.getAttribute('data-perm')]: cb.checked } });
+    });
+  }
+
   if(btnManageUsers){
     btnManageUsers.addEventListener('click', ()=>{
+      if(!isAdmin()) return;
       createUserError.textContent = '';
       createUserInfo.textContent = '';
       createUserForm.reset();
+      renderNewUserPerms();
       manageUsersOverlay.style.display = 'flex';
+      renderAccessPanel();
     });
   }
   if(btnCloseManageUsers){
     btnCloseManageUsers.addEventListener('click', ()=> manageUsersOverlay.style.display = 'none');
   }
-  if(manageUsersOverlay){
-    manageUsersOverlay.addEventListener('click', (e)=>{
-      if(e.target === manageUsersOverlay) manageUsersOverlay.style.display = 'none';
-    });
-  }
   if(createUserForm){
     createUserForm.addEventListener('submit', (e)=>{
       e.preventDefault();
+      if(!isAdmin()) return;
       createUserError.textContent = '';
       createUserInfo.textContent = '';
+      const nome = document.getElementById('newUserNome').value.trim();
       const email = document.getElementById('newUserEmail').value.trim();
       const senha = document.getElementById('newUserSenha').value;
+      const perms = {};
+      document.querySelectorAll('#newUserPerms input[type=checkbox]').forEach(c=> perms[c.value] = c.checked);
       btnCreateUser.disabled = true;
       btnCreateUser.textContent = 'Criando…';
+
+      const registrar = () => saveAcesso(emailKey(email), { email: email.toLowerCase(), nome, ativo: true, perms, criadoEm: firebase.firestore.FieldValue.serverTimestamp() });
 
       // Usa um app Firebase secundário só para criar o usuário,
       // assim a sua própria sessão logada não é substituída pela da pessoa nova.
@@ -1684,13 +1987,22 @@
       }
       const secondaryAuth = secondaryApp.auth();
       secondaryAuth.createUserWithEmailAndPassword(email, senha)
+        .then(()=> registrar())
         .then(()=>{
           createUserInfo.textContent = 'Acesso criado para ' + email + '. Já pode compartilhar o e-mail e a senha com a pessoa.';
           createUserForm.reset();
+          renderNewUserPerms();
         })
         .catch(err=>{
+          if(err && err.code === 'auth/email-already-in-use'){
+            // o login já existe (criado antes): só libera com as permissões escolhidas
+            return registrar().then(()=>{
+              createUserInfo.textContent = 'Esse e-mail já tinha login. Acesso liberado com as permissões escolhidas (a senha dele continua a mesma).';
+              createUserForm.reset();
+              renderNewUserPerms();
+            });
+          }
           const msgs = {
-            'auth/email-already-in-use': 'Já existe um usuário com esse e-mail.',
             'auth/invalid-email': 'E-mail inválido.',
             'auth/weak-password': 'Senha muito fraca (use pelo menos 6 caracteres).'
           };
@@ -1704,6 +2016,11 @@
     });
   }
 
+  // ---------- Tela "Aguardando liberação" ----------
+  const pendingOverlay = document.getElementById('pendingOverlay');
+  document.getElementById('btnPendingLogout').addEventListener('click', ()=> auth && auth.signOut());
+  document.getElementById('btnPendingRetry').addEventListener('click', ()=> location.reload());
+
   // Mostrar/ocultar senha
   if(btnTogglePw){
     btnTogglePw.addEventListener('click', ()=>{
@@ -1716,9 +2033,36 @@
     });
   }
 
+  let appStarted = false;
   function startApp(){
+    if(appStarted) return;
+    appStarted = true;
     load();  // carrega do localStorage (ou padrão) primeiro, pra tela não ficar em branco
     setupCloudSync(render); // se o Firebase estiver configurado, sincroniza e então renderiza
+  }
+
+  // Decide o que a pessoa logada vê: o site (com as permissões dela) ou "Aguardando liberação"
+  function applyAccess(){
+    if(!currentUser) return;
+    if(hasAccess()){
+      pendingOverlay.style.display = 'none';
+      loginOverlay.style.display = 'none';
+      appRoot.style.display = 'block';
+      applyPermsUI();
+      startApp();
+      if(appStarted && data.length) render();
+    } else {
+      const a = myAccess();
+      document.getElementById('pendingTitle').textContent = a ? 'Acesso bloqueado' : 'Aguardando liberação';
+      document.getElementById('pendingMsg').textContent = a
+        ? 'O seu acesso a este site foi bloqueado pelo administrador. Se achar que é engano, fale com o responsável.'
+        : 'Seu login foi reconhecido, mas o administrador ainda precisa liberar o seu acesso. Avise o responsável e tente de novo depois.';
+      document.getElementById('pendingEmail').textContent = currentUser.email || '';
+      appRoot.style.display = 'none';
+      loginOverlay.style.display = 'none';
+      if(manageUsersOverlay) manageUsersOverlay.style.display = 'none';
+      pendingOverlay.style.display = 'flex';
+    }
   }
 
   if(!FIREBASE_ENABLED){
@@ -1726,20 +2070,43 @@
     loginOverlay.style.display = 'none';
     appRoot.style.display = 'block';
     btnLogout.style.display = 'none';
-    if(btnManageUsers) btnManageUsers.style.display = 'none';
+    applyPermsUI();
     startApp();
   } else {
-    let appStarted = false;
+    let unsubAcessos = null, unsubLogins = null;
     auth.onAuthStateChanged(user=>{
+      if(unsubAcessos){ unsubAcessos(); unsubAcessos = null; }
+      if(unsubLogins){ unsubLogins(); unsubLogins = null; }
+      currentUser = user;
       if(user){
-        loginOverlay.style.display = 'none';
-        appRoot.style.display = 'block';
         btnLogout.style.display = 'block';
-        if(btnManageUsers) btnManageUsers.style.display = 'block';
-        if(!appStarted){ appStarted = true; startApp(); }
+        loginOverlay.style.display = 'none';
+        // registra o login (o administrador vê quem está aguardando liberação)
+        const k = emailKey(user.email);
+        loginsRef.set({ [k]: { email: String(user.email||'').toLowerCase(), ultimoLogin: firebase.firestore.FieldValue.serverTimestamp() } }, { merge: true })
+          .catch(err=> console.warn('Não foi possível registrar o login.', err));
+        // acompanha as permissões ao vivo (liberar/bloquear vale na hora)
+        unsubAcessos = acessosRef.onSnapshot(snap=>{
+          acessos = (snap.exists && snap.data().usuarios) || {};
+          acessosLoaded = true;
+          applyAccess();
+          renderAccessPanel();
+        }, err=>{
+          console.warn('Falha ao ler acessos.', err);
+          acessosLoaded = true;
+          applyAccess();
+        });
+        if(isAdmin()){
+          unsubLogins = loginsRef.onSnapshot(snap=>{
+            logins = (snap.exists && snap.data()) || {};
+            renderAccessPanel();
+          }, err=> console.warn('Falha ao ler logins.', err));
+        }
       } else {
+        acessos = {}; logins = {}; acessosLoaded = false;
         loginOverlay.style.display = 'flex';
         appRoot.style.display = 'none';
+        pendingOverlay.style.display = 'none';
         if(manageUsersOverlay) manageUsersOverlay.style.display = 'none';
       }
     });
